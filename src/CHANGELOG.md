@@ -6,6 +6,62 @@ All notable changes to **Create: Sulfuric Resonance** are documented here.
 
 Older entries are reconstructed from surviving builds, development notes, testing records, and restored source history. They describe the major development progression rather than claiming a perfectly complete commit-by-commit record.
 
+## 0.7.0 — Moving With Purpose
+
+*Block Logistics, Create Contraptions & SABLE Compatibility*
+
+Reusable block transport and processing, decorative cargo displays, and expanded support for CSR machinery on SABLE airships.
+
+### Added
+
+- **Block Caddies:** Carry blocks on Create belts, load them by hand or Use-mode Deployers, and park them on Depots. Empty and filled Caddies can also be placed decoratively to display blocks and items while preserving their cargo.
+- **Block Processing:** Process Caddy cargo with Mechanical Presses, Saws, Spouts, Encased Fans, Deployers, CSR Combustion Belts, and Precision Spritzers. Includes pressing, stripping, washing, drying, heat treatment, and registered acid conversions.
+- **Scraper & Cut Metal:** A belt extraction machine and crafting material. The Scraper separates ordinary cargo from empty Caddies, preserves loaded storage cargo, and waits when connected storage cannot accept the complete output.
+- **Storage Cargo:** Open supported chest and shulker cargo inventories with sneak-right-click, with opening and closing sounds and animated lids.
+- **Rotor Weather Shrouding:** Removable rain protection for the Molten Rotor Furnace, with visible runoff during storms.
+- **Combustion Belt Goggles:** Read Unheated, Heated, Superheated, or Combustion heat directly from the belt's received heat tier.
+- **Thermal Battery Kinetics:** Thermal Batteries can provide rotation to ordinary Create shafts and can operate without a thermochemical shaft attached.
+- **SABLE Compatibility:** Expanded support for thermal machinery, thermochemical networks, processing, controls, monitoring, cargo collision, and mobile Ember Lamp illumination.
+- **Ponder Tutorials:** Five Caddy scenes covering loading, processing, storage, Precision Spritzer, and Saw/Spout use; Scraper scenes demonstrate extraction and intentional pass-through of ordinary items.
+- **Hidden Redline Advancement:** A high-temperature Rotor Furnace challenge and overload sequence.
+- **Polish Localization:** Added `pl_pl` support for all 987 English entries. All ten language files share the same keys, including names, tooltips, recipe displays, messages, advancements, and Ponder text.
+
+### Improved
+
+- Refined Caddy textures, full-size belt models, peg-foot placement, cargo alignment, GUI centering and scale, and held-item presentation.
+- Cargo uses its saved placed block state and facing where available, including redstone dust, doors, and multipart blocks. Restored dynamic shafts and block-entity-rendered cargo details while correcting duplicate and offset models.
+- Improved cargo rendering in GUI slots, on belts, and in modded item browsers, including ATM10 compatibility. Belt cargo lighting remains readable through changing ambient light.
+- Cargo collision and selection outlines follow the carried block's saved shape and data, including taller and multipart cargo. Cached shape calculations reduce repeated work while hovering over complex models.
+- Caddies arrive at processors with normal belt movement, queue at busy stations, and remain held through the complete machine cycle. Press transformations occur at contact; Precision Spritzer transformations occur after the recipe's required spray contacts.
+- Combustion processing preserves the Caddy, replaces its cargo in place, and lets it continue moving with the belt.
+- Storage cargo lid animations interpolate smoothly between ticks.
+- Rotor Furnace heat and fuel survive assembly, with generated rotation reapplied after disassembly.
+- Expanded Process Monitor guidance for the Sulfuric Resonance Chamber and Rotary Leacher, and refined Caddy instructions, Weather Shrouding colors, and Scraper model details.
+
+### Fixed
+
+- Fixed Caddies snapping toward processors and being picked up before reaching the Scraper scoop. Moving Caddies are collected reliably at the Scraper's own belt segment.
+- Fixed empty Caddies failing to stop under Deployers for loading, including in ATM10 and the development client.
+- Restricted manual belt loading to the Caddy being clicked, rather than allowing interaction with an arbitrary belt segment.
+- Fixed Spout processing holds when the required fluid is unavailable and retained cargo through processing and output changes.
+- Fixed missing GUI cargo, incorrect cargo model placement, missing dynamic details, and cargo shape regressions.
+- Prevented a stack overflow when a Caddy carries another Caddy. Filled Caddies use the cargo block's break sound.
+- Added the optional Carry On blacklist for empty and filled Caddies to prevent pickup from losing their cargo renderer.
+- Fixed Combustion Belt heat synchronization during chunk loading and ordinary Create updates. Goggles now report the correct heat on SABLE airships; confirmed in player testing.
+- Fixed mobile Ember Lamp illumination across the surrounding world and nearby SABLE plots. Brightness follows the linked Rotor Furnace's heat tier, fades, and warning states; confirmed in player testing. Moving Create train functionality is also player-confirmed.
+- Fixed Occupational Hazard and What Are You Doing advancement checks on SABLE airships by resolving the player's position in the appropriate sublevel.
+- Fixed Thermal Battery shaft placement without sneaking or opening its GUI, and matched its underside geometry to its top.
+- Corrected Boiler Interface array shaft-face visibility and refresh behavior when arrays are built, resized, or assembled in SABLE physics.
+- Restored serialized Ponder demonstration blocks, Caddy cargo, and block-entity data. Preserved CSR's checkerboard floors, removed duplicate reveals and premature break particles, and corrected Scraper outputs, flap animation, and overlapping captions.
+- Fixed animated items drawing over hover text in Combustion Belt recipe displays.
+- Restored the Resonance Chamber JEI/EMI reaction platform animation, respected its Audio OFF setting, and corrected shift-click ingredient insertion.
+- Removed the incompatible development Netty override that disrupted single-player connections.
+
+
+-----------------
+
+
+
 ## 0.6.1 — Tied Ends
 
 ### Added
@@ -37,6 +93,11 @@ Older entries are reconstructed from surviving builds, development notes, testin
 - Rotary Leacher active and interrupted progress changes mark persistent state dirty.
 - Custom leaching byproducts cannot overstack an empty output slot; batch planning chooses a size that fits.
 
+
+-----------------
+
+
+
 ## 0.6.0 — Second Yield
 
 ### Added
@@ -55,6 +116,11 @@ Older entries are reconstructed from surviving builds, development notes, testin
 - Added bucket filling and animated acid rendering to the Sulfuric Resonance Chamber.
 - Updated the internal cogwheel texture override to use Create’s runtime cogwheel texture.
 - Precision Spritzer item-list filters can now spray eligible block targets when no transformation recipe exists. Block changes remain recipe-gated; entity targeting is unchanged.
+
+
+-----------------
+
+
 
 ## 0.5.1 - Afterburn Polishes/Fixes
 
@@ -82,6 +148,8 @@ Older entries are reconstructed from surviving builds, development notes, testin
 * Continued dependency and compatibility cleanup for the 0.5.x release line.
 * Cleaned up Thermal Battery source formatting and release resources.
 * Corrected the documented custom Molten Rotor fuel recipe type to `sulfuricresonance:molten_rotor_fuel`.
+
+
 
 -----------------
 
@@ -1290,7 +1358,8 @@ Reactive Heat introduces a complete thermochemical transmission system centered 
 
 ## [0.2.1-betaA through 0.2.1-betaE] - Source Restoration Baseline
 
-### Added and restored
+### Added
+
 
 - Reconstructed the active development source from the author's surviving compiled release and project materials after an extended hiatus.
 - Restored core registrations for blocks, items, block entities, fluids, effects, entities, sounds, particles, recipes, creative tabs, and Ponder.

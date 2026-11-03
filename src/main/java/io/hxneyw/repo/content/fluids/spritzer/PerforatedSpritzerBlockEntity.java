@@ -4,13 +4,17 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.fluid.SmartFluidTank;
+import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
+import com.simibubi.create.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour.TransportedResult;
 import io.hxneyw.repo.content.registry.AllBlockEntities;
 import io.hxneyw.repo.content.registry.AllModEffects;
 import io.hxneyw.repo.content.registry.AllModFluids;
 import io.hxneyw.repo.content.registry.ModParticles;
+import io.hxneyw.repo.content.items.BlockCaddyItem;
 import io.hxneyw.repo.content.recipes.precisionspraying.PrecisionSprayingRegistry;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import net.createmod.catnip.animation.LerpedFloat;
 import net.createmod.catnip.animation.LerpedFloat.Chaser;
 import net.minecraft.ChatFormatting;
@@ -275,8 +279,12 @@ public class PerforatedSpritzerBlockEntity extends SmartBlockEntity implements I
 
          boolean wasSpraying = this.spraying;
          int currentAmount = this.tankInventory.getFluidAmount();
+         boolean parkedCaddyNeedsSpray = this.isPrecision()
+                 && this.level instanceof ServerLevel serverLevel
+                 && currentAmount >= FLUID_PER_SPRAY
+                 && this.hasPrecisionCaddyTarget(serverLevel, this.tankInventory.getFluid());
          boolean shouldSpray =
-                 (this.spraying || currentAmount >= SPRAY_START_THRESHOLD)
+                 (this.spraying || currentAmount >= SPRAY_START_THRESHOLD || parkedCaddyNeedsSpray)
                          && currentAmount >= FLUID_PER_SPRAY
                          && this.canSprayFluid()
                          && this.canSprayCurrentMode();
@@ -421,6 +429,10 @@ public class PerforatedSpritzerBlockEntity extends SmartBlockEntity implements I
          }
       }
 
+      if (this.hasPrecisionCaddyTarget(serverLevel, fluid)) {
+         return true;
+      }
+
       BlockPos targetPos = this.getExposedPrecisionBlockTarget(serverLevel);
       if (targetPos == null) {
          return false;
@@ -501,6 +513,10 @@ public class PerforatedSpritzerBlockEntity extends SmartBlockEntity implements I
          return;
       }
 
+      if (this.applyPrecisionCaddyEffect(serverLevel, fluid)) {
+         return;
+      }
+
       BlockPos targetPos = this.getExposedPrecisionBlockTarget(serverLevel);
       if (targetPos == null) {
          this.resetPrecisionBlockContact();
@@ -532,6 +548,122 @@ public class PerforatedSpritzerBlockEntity extends SmartBlockEntity implements I
                       this.getPrecisionBlockImpactDelay(targetPos)
               )
       );
+   }
+
+   private boolean hasPrecisionCaddyTarget(
+           ServerLevel serverLevel,
+           FluidStack fluid
+   ) {
+      if (!PrecisionSprayingRegistry.isSulfuricAcid(fluid)
+              || this.precisionItemFilters.isEmpty()) {
+         return false;
+      }
+
+      for (int offset = 1; offset <= 3; offset++) {
+         BlockPos beltPos = this.worldPosition.below(offset);
+         if (!(serverLevel.getBlockEntity(beltPos) instanceof BeltBlockEntity segment)) {
+            continue;
+         }
+         BeltBlockEntity controller = segment.getControllerBE();
+         if (controller == null || controller.getInventory() == null) {
+            continue;
+         }
+
+         AtomicBoolean found = new AtomicBoolean(false);
+         controller.getInventory().applyToEachWithin(
+                 segment.index + .5f,
+                 .55f,
+                 transported -> {
+                    if (transported.stack.getItem() instanceof BlockCaddyItem) {
+                       ItemStack cargoStack = BlockCaddyItem.getCargoStack(transported.stack);
+                       if (!cargoStack.isEmpty()) {
+                          // A selected cargo item is a valid spray target even without a conversion.
+                          // The effect phase applies a registered conversion only when one exists.
+                          if (transported.locked
+                                  && io.hxneyw.repo.content.transport.CaddyBeltProcessing
+                                          .isPrecisionProcessing(transported.stack)
+                                  && this.matchesPrecisionItem(cargoStack)
+                                  && PrecisionSprayingRegistry.getResult(cargoStack, fluid).isPresent()) {
+                             found.set(true);
+                          }
+                       }
+                    }
+                    return TransportedResult.doNothing();
+                 }
+         );
+         if (found.get()) {
+            return true;
+         }
+      }
+      return false;
+   }
+
+   private boolean applyPrecisionCaddyEffect(
+           ServerLevel serverLevel,
+           FluidStack fluid
+   ) {
+      if (!PrecisionSprayingRegistry.isSulfuricAcid(fluid)
+              || this.precisionItemFilters.isEmpty()) {
+         return false;
+      }
+
+      for (int offset = 1; offset <= 3; offset++) {
+         BlockPos beltPos = this.worldPosition.below(offset);
+         if (!(serverLevel.getBlockEntity(beltPos) instanceof BeltBlockEntity segment)) {
+            continue;
+         }
+         BeltBlockEntity controller = segment.getControllerBE();
+         if (controller == null || controller.getInventory() == null) {
+            continue;
+         }
+
+         AtomicBoolean converted = new AtomicBoolean(false);
+         controller.getInventory().applyToEachWithin(
+                 segment.index + .5f,
+                 .55f,
+                 transported -> {
+                    if (converted.get()
+                            || !(transported.stack.getItem() instanceof BlockCaddyItem)) {
+                       return TransportedResult.doNothing();
+                    }
+                    ItemStack input = BlockCaddyItem.getCargoStack(transported.stack);
+                    if (input.isEmpty()) {
+                       return TransportedResult.doNothing();
+                    }
+                    if (!transported.locked
+                            || !io.hxneyw.repo.content.transport.CaddyBeltProcessing
+                                    .isPrecisionProcessing(transported.stack)
+                            || !this.matchesPrecisionItem(input)) {
+                       return TransportedResult.doNothing();
+                    }
+                    java.util.Optional<ItemStack> result =
+                            PrecisionSprayingRegistry.getResult(input, fluid);
+                    if (result.isEmpty()) {
+                       return TransportedResult.doNothing();
+                    }
+
+                     int spraysReceived =
+                             io.hxneyw.repo.content.transport.CaddyBeltProcessing
+                                     .recordPrecisionSpray(transported.stack);
+                     converted.set(true);
+                     if (spraysReceived < PrecisionSprayingRegistry.SPRAY_CONTACTS_REQUIRED) {
+                        return TransportedResult.doNothing();
+                     }
+
+                    BlockCaddyItem.setCargoStack(transported.stack, result.get());
+                    io.hxneyw.repo.content.transport.CaddyBeltProcessing
+                            .markPrecisionTransformed(transported.stack);
+                    return TransportedResult.convertTo(transported.copy());
+                 }
+         );
+         if (converted.get()) {
+            controller.setChanged();
+            controller.sendData();
+            this.emitPrecisionReaction(serverLevel, beltPos);
+            return true;
+         }
+      }
+      return false;
    }
 
    private BlockPos getExposedPrecisionBlockTarget(ServerLevel serverLevel) {
@@ -742,6 +874,23 @@ public class PerforatedSpritzerBlockEntity extends SmartBlockEntity implements I
       }
       ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
       return this.precisionItemFilters.contains(id);
+   }
+
+   public boolean isPrecisionMode() {
+      return this.isPrecision();
+   }
+
+   public boolean isSpraying() {
+      return this.spraying || this.isPerformingSpray;
+   }
+
+   public boolean hasPrecisionResult(ItemStack stack) {
+      return this.isPrecision()
+              && this.matchesPrecisionItem(stack)
+              && PrecisionSprayingRegistry.getResult(
+                      stack,
+                      new FluidStack(AllModFluids.SULFURIC_ACID.get(), FLUID_PER_SPRAY)
+              ).isPresent();
    }
 
    private boolean excludesPrecisionBlock(BlockState state) {

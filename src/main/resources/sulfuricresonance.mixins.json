@@ -1,21 +1,38 @@
 {
   "required": true,
+  "plugin": "io.hxneyw.repo.mixin.OptionalSableMixinPlugin",
   "package": "io.hxneyw.repo.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "SableCaddyCollisionMixin",
     "BasinRecipeMixin",
     "BasinHeatSourceMixin",
     "BasinOperatingMixin",
     "BeltBlockEntityMixin",
+    "BeltInventoryMixin",
+    "TransportedItemStackMixin",
     "BeltBlockMixin",
+    "BeltDeployerCallbacksMixin",
+    "DeployerBlockEntityAccessor",
+    "SawBlockEntityAccessor",
     "ChainDriveBlockMixin",
     "FactoryPanelBlockMixin",
     "RotationPropagatorMixin",
     "BoilerDataBoilerInterfaceMixin",
-    "SteamEngineBlockEntityThermochemicalMixin"
+    "SteamEngineBlockEntityThermochemicalMixin",
+    "SableThermalBatteryActorMixin",
+    "SableThermalRelayActorMixin",
+    "SableThermochemicalBoilerInterfaceActorMixin",
+    "SableLivingEmberLampActorMixin",
+    "SableBeltBlockEntityActorMixin",
+    "SableProcessMonitorActorMixin",
+    "CarryOnPickupHandlerMixin"
   ],
   "client": [
+    "ShulkerBoxAnimationAccessor",
+    "LivingEmberLampLightMixin",
     "BeltRendererMixin",
+    "DeployerRendererMixin",
     "BeltVisualMixin"
   ],
   "injectors": {

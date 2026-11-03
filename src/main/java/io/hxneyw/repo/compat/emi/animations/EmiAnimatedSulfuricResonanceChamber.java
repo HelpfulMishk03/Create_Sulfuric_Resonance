@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
+@SuppressWarnings("unused")
 public final class EmiAnimatedSulfuricResonanceChamber
         extends EmiAnimatedKinetics {
 
@@ -34,6 +35,13 @@ public final class EmiAnimatedSulfuricResonanceChamber
 
         blockElement(state)
                 .atLocal(0.0, 1.65, 0.0)
+                .scale(scale)
+                .render(graphics);
+
+        double platformLift = 0.5D + 0.5D * Math.sin(Math.toRadians(getCurrentAngle()));
+        double platformY = 1.65D - 1.0D / 16.0D - 0.35D / 16.0D * (1.0D - platformLift);
+        blockElement(ClientModEvents.RESONANCE_CHAMBER_PLATFORM)
+                .atLocal(0.0, platformY, 0.0)
                 .scale(scale)
                 .render(graphics);
 
