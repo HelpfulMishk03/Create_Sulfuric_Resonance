@@ -69,6 +69,11 @@ public final class BlockCaddyItem extends BlockItem {
         return stack;
     }
 
+    /** Creates a canonical empty Caddy stack with no cargo or transient custom data. */
+    public static ItemStack createEmptyStack(int count) {
+        return createStack(ItemStack.EMPTY).copyWithCount(count);
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(
             Level level,

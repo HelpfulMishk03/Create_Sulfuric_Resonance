@@ -85,6 +85,11 @@ public class ScraperBlockEntity extends BlockEntity {
             ItemStack cargo = BlockCaddyItem.getCargoStack(transported.stack);
             ItemStack output = transported.stack.copyWithCount(transported.stack.getCount());
             BlockCaddyItem.clearBeltTransition(output);
+            if (cargo.isEmpty()) {
+                // A returned empty Caddy must match a fresh Caddy exactly so it
+                // stacks in vaults and inventories instead of retaining stale NBT.
+                output = BlockCaddyItem.createEmptyStack(transported.stack.getCount());
+            }
             if (storage != null && (cargo.isEmpty() || BlockCaddyItem.isStorageCargo(transported.stack))) {
                 if (cannotFitBoth(storage, output, ItemStack.EMPTY)) {
                     transported.lockedExternally = true;
@@ -98,8 +103,7 @@ public class ScraperBlockEntity extends BlockEntity {
             }
             if (!cargo.isEmpty() && storage != null) {
                 ItemStack cargoBatch = cargo.copyWithCount(transported.stack.getCount());
-                ItemStack caddyBatch = output.copy();
-                BlockCaddyItem.setCargoStack(caddyBatch, ItemStack.EMPTY);
+                ItemStack caddyBatch = BlockCaddyItem.createEmptyStack(transported.stack.getCount());
                 if (cannotFitBoth(storage, cargoBatch, caddyBatch)) {
                     transported.lockedExternally = true;
                     return TransportedResult.doNothing();
@@ -120,8 +124,7 @@ public class ScraperBlockEntity extends BlockEntity {
 
             var outputPos = pos.relative(facing).getCenter();
             if (!cargo.isEmpty() && !BlockCaddyItem.isStorageCargo(transported.stack)) {
-                ItemStack emptyCaddy = output.copy();
-                BlockCaddyItem.setCargoStack(emptyCaddy, ItemStack.EMPTY);
+                ItemStack emptyCaddy = BlockCaddyItem.createEmptyStack(transported.stack.getCount());
                 eject(level, outputPos, facing, cargo.copyWithCount(transported.stack.getCount()));
                 eject(level, outputPos, facing, emptyCaddy);
             } else {

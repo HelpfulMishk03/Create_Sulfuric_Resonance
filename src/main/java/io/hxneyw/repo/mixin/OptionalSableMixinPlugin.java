@@ -12,6 +12,8 @@ public final class OptionalSableMixinPlugin implements IMixinConfigPlugin {
             "dev.ryanhcode.sable.api.block.BlockEntitySubLevelActor";
     private static final String SABLE_COLLISION =
             "dev.ryanhcode.sable.api.block.BlockSubLevelCollisionShape";
+    private static final String CARRY_ON_PICKUP_HANDLER =
+            "tschipp.carryon.common.carry.PickupHandler";
 
     @Override
     public void onLoad(String mixinPackage) {
@@ -24,6 +26,10 @@ public final class OptionalSableMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.endsWith("CarryOnPickupHandlerMixin")) {
+            return getClass().getClassLoader().getResource(
+                    CARRY_ON_PICKUP_HANDLER.replace('.', '/') + ".class") != null;
+        }
         if (!mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1).startsWith("Sable")) {
             return true;
         }

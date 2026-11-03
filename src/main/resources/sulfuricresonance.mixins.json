@@ -25,7 +25,8 @@
     "SableThermochemicalBoilerInterfaceActorMixin",
     "SableLivingEmberLampActorMixin",
     "SableBeltBlockEntityActorMixin",
-    "SableProcessMonitorActorMixin"
+    "SableProcessMonitorActorMixin",
+    "CarryOnPickupHandlerMixin"
   ],
   "client": [
     "ShulkerBoxAnimationAccessor",
