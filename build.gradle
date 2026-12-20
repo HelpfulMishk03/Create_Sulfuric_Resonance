@@ -85,6 +85,19 @@ configurations.configureEach { Configuration configuration ->
         } else if (details.requested.group == 'at.yawk.lz4'
                 && details.requested.name == 'lz4-java') {
             details.useVersion(lz4_java_security_version.toString())
+        } else if (details.requested.group == 'io.netty'
+                && details.requested.name.startsWith('netty-')
+                && !details.requested.name.startsWith('netty-tcnative')
+                && !details.requested.name.startsWith('netty-incubator')) {
+            details.useVersion(netty_security_version.toString())
+            details.because('Use patched Netty releases for transitive Minecraft networking dependencies')
+        } else if (details.requested.group == 'com.google.guava'
+                && details.requested.name == 'guava') {
+            details.useVersion(guava_security_version.toString())
+            details.because('Fix Guava CompactHashMap deserialization memory allocation advisory')
+        } else if (details.requested.group == 'com.google.guava'
+                && details.requested.name == 'failureaccess') {
+            details.useVersion(guava_failureaccess_security_version.toString())
         }
     }
 
@@ -207,7 +220,7 @@ tasks.named('processResources', ProcessResources).configure { ProcessResources r
 
 tasks.register('verifySecurityDependencies') {
     group = 'verification'
-    description = 'Verify JLine and LZ4 security versions and Netty alignment on build and development launch paths'
+    description = 'Verify security dependency versions on build and development launch paths'
     notCompatibleWithConfigurationCache('Inspects resolved dependency graphs')
     doLast {
         def report = [:]
@@ -223,6 +236,20 @@ tasks.register('verifySecurityDependencies') {
             modules.each { module ->
                 if (module.group == 'org.jline' && module.version != jline_security_version.toString()) {
                     throw new GradleException("Unpatched JLine module in ${name}: ${module}")
+                }
+                if (module.group == 'com.google.guava' && module.name == 'guava'
+                        && module.version != guava_security_version.toString()) {
+                    throw new GradleException("Unpatched Guava module in ${name}: ${module}")
+                }
+                if (module.group == 'com.google.guava' && module.name == 'failureaccess'
+                        && module.version != guava_failureaccess_security_version.toString()) {
+                    throw new GradleException("Unpatched Guava failureaccess module in ${name}: ${module}")
+                }
+                if (module.group == 'io.netty' && module.name.startsWith('netty-')
+                        && !module.name.startsWith('netty-tcnative')
+                        && !module.name.startsWith('netty-incubator')
+                        && module.version != netty_security_version.toString()) {
+                    throw new GradleException("Unpatched Netty module in ${name}: ${module}")
                 }
             }
             modules.each { module ->
@@ -242,12 +269,15 @@ tasks.register('verifySecurityDependencies') {
             if (nettyVersions.size() > 1) {
                 throw new GradleException("Mixed Netty versions in ${name}: ${nettyVersions}")
             }
-            logger.lifecycle("Platform-selected Netty in ${name}: ${nettyVersions}; patched security status is not asserted")
+            if (nettyVersions && nettyVersions != [netty_security_version.toString()]) {
+                throw new GradleException("Unexpected Netty versions in ${name}: ${nettyVersions}")
+            }
+            logger.lifecycle("Patched Netty in ${name}: ${nettyVersions}")
             report[name] = modules
         }
         def output = layout.buildDirectory.file('reports/security/resolved-dependencies.json').get().asFile
         output.parentFile.mkdirs()
         output.text = JsonOutput.prettyPrint(JsonOutput.toJson(report))
-        logger.lifecycle("Verified JLine ${jline_security_version}, LZ4 ${lz4_java_security_version}, and Netty alignment in ${report.size()} configurations")
+        logger.lifecycle("Verified JLine ${jline_security_version}, LZ4 ${lz4_java_security_version}, Netty ${netty_security_version}, Guava ${guava_security_version}, and failureaccess ${guava_failureaccess_security_version} in ${report.size()} configurations")
     }
 }

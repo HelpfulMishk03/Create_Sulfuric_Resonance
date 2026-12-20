@@ -2,6 +2,28 @@
 
 Implementation details and verification records for Create: Sulfuric Resonance. Player-facing release notes are in `CHANGELOG.md`.
 
+## 0.7.1 — In Development
+
+### Development focus: Optimization & Stability
+
+- Keep 0.7.1 focused on making existing CSR systems faster, cleaner, more reliable, and easier to maintain after 0.7.0's broad gameplay expansion. This is a proposed direction, not a finalized feature-by-feature specification.
+- Prioritize thermochemical network traversal and heat distribution, reducing unnecessary per-tick work and allocations, improving Resonance Chamber recipe lookups, and avoiding redundant processing in large factories.
+- Refine existing code and cache lifecycles while preserving behavior; audit Mixins, SABLE integration, block-entity lifecycle transitions, and world/chunk access for reliability.
+- Investigate performance bottlenecks, improve diagnostics where useful, and expand regression coverage for existing machinery. No new machines are planned for this optimization-focused release; existing systems should be brought to feature-complete status first.
+
+### Thermochemical resolver
+
+- Replaced object-based visited-position sets with primitive packed-position sets in resolver traversals to reduce per-tick allocation while preserving traversal order and live heat-source reads.
+- Replaced small ordered hash sets in the physical-network and speed-controller neighbor scans with pre-sized lists and ordered deduplication, avoiding per-entry hash nodes while preserving candidate order and Create propagation locations.
+- Avoided rediscovering a combustion-belt component from every registered controller when assembling the per-tick component cache; each connected component is now traversed once per cache rebuild.
+- Memoized inherited-belt source lookups, including misses, within each combustion-belt component discovery so repeated interface checks share one search without carrying results across ticks.
+- Compilation, in-game regression checks, and a same-factory performance comparison for the component-discovery optimizations are pending; no measured speedup is claimed.
+
+### Dependency security
+
+- Updated the development dependency graph to patched Netty 4.1.138.Final and Guava 33.7.2-jre releases, with compatible Guava failureaccess 1.0.3. Added dependency verification for these libraries across build and development launch configurations.
+- Dependency graph verification covers Gradle-resolved artifacts; bundled Minecraft/NeoForge runtime libraries still require separate launch validation.
+
 ## 0.7.0 — Moving With Purpose — Finalized 2026-10-27
 
 - Decoupled Thermal Battery kinetic output and fault status from thermochemical shaft presence. Batteries can now run standalone or drive ordinary Create shafts; the thermochemical interface remains responsible for heat-network connections.

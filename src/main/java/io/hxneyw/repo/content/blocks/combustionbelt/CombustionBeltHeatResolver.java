@@ -7,6 +7,8 @@ import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
 import com.simibubi.create.content.kinetics.belt.BeltHelper;
 import io.hxneyw.repo.content.blocks.moltenrotor.MoltenRotorBlockEntity;
 import io.hxneyw.repo.content.blocks.thermochemicalconduit.ThermochemicalHeatResolver;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Queue;
 import java.util.Set;
@@ -63,7 +66,7 @@ public final class CombustionBeltHeatResolver {
         }
 
         SourceCandidate best = null;
-        for (SourceCandidate candidate : resolveDirectSources(level, controller, null).values()) {
+        for (SourceCandidate candidate : resolveDirectSources(level, controller, null, new HashMap<>()).values()) {
             if (best == null
                     || candidate.heatTier().rank > best.heatTier().rank
                     || (candidate.heatTier().rank == best.heatTier().rank
@@ -174,6 +177,7 @@ public final class CombustionBeltHeatResolver {
         if (previous == null
                 || previous.controller() != controller) {
             registry.allocationTick = Long.MIN_VALUE;
+            registry.invalidateComponent();
         }
 
         boolean removed = registry.controllers.entrySet().removeIf(
@@ -186,8 +190,10 @@ public final class CombustionBeltHeatResolver {
         );
 
         if (removed) {
+            registry.invalidateComponent();
             registry.allocationTick = Long.MIN_VALUE;
         }
+
 
         return registry;
     }
@@ -212,10 +218,35 @@ public final class CombustionBeltHeatResolver {
                 || !isValidController(registered.controller());
     }
 
+    private static boolean isCachedComponentCurrent(ControllerRegistry registry) {
+        if (registry.controllers.size() != registry.componentControllers.size()) {
+            return false;
+        }
+
+        for (Map.Entry<BlockPos, RegisteredController> entry : registry.controllers.entrySet()) {
+            BlockPos position = entry.getKey();
+            BeltBlockEntity controller = entry.getValue().controller();
+            if (registry.componentControllers.get(position) != controller
+                    || registry.componentValidity.getOrDefault(position, false)
+                    != isValidController(controller)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static Component discoverRegisteredComponents(
             Level level,
             ControllerRegistry registry
     ) {
+        long gameTime = level.getGameTime();
+        if (registry.componentTick == gameTime
+                && registry.component != null
+                && isCachedComponentCurrent(registry)) {
+            return registry.component;
+        }
+        registry.invalidateComponent();
+
         Map<BlockPos, BeltBlockEntity> controllers =
                 new LinkedHashMap<>();
         Map<BlockPos, Map<BlockPos, Long>> edges =
@@ -223,12 +254,16 @@ public final class CombustionBeltHeatResolver {
 
         List<RegisteredController> registeredControllers =
                 List.copyOf(registry.controllers.values());
+        LongSet discoveredControllers = new LongOpenHashSet();
 
         for (RegisteredController registered
                 : registeredControllers) {
             BeltBlockEntity controller = registered.controller();
 
-            if (!isValidController(controller)) {
+            if (!isValidController(controller)
+                    || discoveredControllers.contains(
+                    controller.getBlockPos().asLong()
+            )) {
                 continue;
             }
 
@@ -236,6 +271,12 @@ public final class CombustionBeltHeatResolver {
                     level,
                     controller
             );
+            for (BlockPos discoveredPosition
+                    : component.controllers().keySet()) {
+                discoveredControllers.add(
+                        discoveredPosition.asLong()
+                );
+            }
 
             for (Map.Entry<BlockPos, BeltBlockEntity> entry
                     : component.controllers().entrySet()) {
@@ -275,7 +316,18 @@ public final class CombustionBeltHeatResolver {
             }
         }
 
-        return new Component(controllers, edges);
+        registry.component = new Component(controllers, edges);
+        Map<BlockPos, BeltBlockEntity> controllerSnapshot = new LinkedHashMap<>();
+        Map<BlockPos, Boolean> validitySnapshot = new LinkedHashMap<>();
+        registry.controllers.forEach((position, registered) -> {
+            BeltBlockEntity registeredController = registered.controller();
+            controllerSnapshot.put(position, registeredController);
+            validitySnapshot.put(position, isValidController(registeredController));
+        });
+        registry.componentControllers = Map.copyOf(controllerSnapshot);
+        registry.componentValidity = Map.copyOf(validitySnapshot);
+        registry.componentTick = gameTime;
+        return registry.component;
     }
 
     private static Component discoverComponent(
@@ -287,6 +339,8 @@ public final class CombustionBeltHeatResolver {
         Map<BlockPos, Map<BlockPos, Long>> edges =
                 new LinkedHashMap<>();
         Queue<BlockPos> pending = new ArrayDeque<>();
+        Map<BlockPos, Optional<ThermochemicalHeatResolver.InheritedBeltSource>>
+                inheritedSources = new HashMap<>();
 
         BlockPos startPosition =
                 startController.getBlockPos().immutable();
@@ -307,7 +361,8 @@ public final class CombustionBeltHeatResolver {
             Map<BlockPos, Long> neighbours =
                     discoverNeighbours(
                             level,
-                            currentController
+                            currentController,
+                            inheritedSources
                     );
 
             for (Map.Entry<BlockPos, Long> entry
@@ -357,7 +412,9 @@ public final class CombustionBeltHeatResolver {
 
     private static Map<BlockPos, Long> discoverNeighbours(
             Level level,
-            BeltBlockEntity controller
+            BeltBlockEntity controller,
+            Map<BlockPos, Optional<ThermochemicalHeatResolver.InheritedBeltSource>>
+                    inheritedSources
     ) {
         Map<BlockPos, Long> neighbours =
                 new LinkedHashMap<>();
@@ -396,7 +453,8 @@ public final class CombustionBeltHeatResolver {
                         controller,
                         targetPulley,
                         direction,
-                        neighbours
+                        neighbours,
+                        inheritedSources
                 );
             }
         }
@@ -409,7 +467,9 @@ public final class CombustionBeltHeatResolver {
             BeltBlockEntity targetController,
             BlockPos targetPulley,
             Direction direction,
-            Map<BlockPos, Long> neighbours
+            Map<BlockPos, Long> neighbours,
+            Map<BlockPos, Optional<ThermochemicalHeatResolver.InheritedBeltSource>>
+                    inheritedSources
     ) {
         BlockPos interfacePosition =
                 targetPulley.relative(direction);
@@ -432,22 +492,26 @@ public final class CombustionBeltHeatResolver {
             return;
         }
 
-        ThermochemicalHeatResolver.InheritedBeltSource
-                inheritedSource =
-                ThermochemicalHeatResolver
-                        .findInheritedBeltSource(
-                                level,
-                                interfacePosition
-                        );
+        Optional<ThermochemicalHeatResolver.InheritedBeltSource>
+                inheritedSource = inheritedSources.computeIfAbsent(
+                        interfacePosition.immutable(),
+                        position -> Optional.ofNullable(
+                                ThermochemicalHeatResolver
+                                        .findInheritedBeltSource(
+                                                level,
+                                                position
+                                        )
+                        )
+                );
 
-        if (inheritedSource == null) {
+        if (inheritedSource.isEmpty()) {
             return;
         }
 
         BeltBlockEntity sourceController =
                 controllerAt(
                         level,
-                        inheritedSource.controllerPosition()
+                        inheritedSource.get().controllerPosition()
                 );
 
         if (sourceController == null
@@ -460,7 +524,7 @@ public final class CombustionBeltHeatResolver {
         neighbours.merge(
                 sourceController.getBlockPos().immutable(),
                 saturatedAdd(
-                        inheritedSource.distance(),
+                        inheritedSource.get().distance(),
                         1L
                 ),
                 Math::min
@@ -667,6 +731,7 @@ public final class CombustionBeltHeatResolver {
     ) {
         Map<BlockPos, Map<BlockPos, SourceCandidate>>
                 directSources = new LinkedHashMap<>();
+        Map<BlockPos, ThermochemicalHeatResolver.Result> thermalSources = new HashMap<>();
 
         for (Map.Entry<BlockPos, BeltBlockEntity> entry
                 : component.controllers().entrySet()) {
@@ -680,7 +745,8 @@ public final class CombustionBeltHeatResolver {
                                     entry.getKey()
                             )
                                     ? excludedThermalNode
-                                    : null
+                                    : null,
+                            thermalSources
                     )
             );
         }
@@ -830,7 +896,8 @@ public final class CombustionBeltHeatResolver {
     resolveDirectSources(
             Level level,
             BeltBlockEntity controller,
-            @Nullable BlockPos excludedThermalNode
+            @Nullable BlockPos excludedThermalNode,
+            Map<BlockPos, ThermochemicalHeatResolver.Result> thermalSources
     ) {
         Map<BlockPos, SourceCandidate> sources =
                 new LinkedHashMap<>();
@@ -865,7 +932,8 @@ public final class CombustionBeltHeatResolver {
 
                 if (blockEntity
                         instanceof MoltenRotorBlockEntity furnace) {
-                    if (furnace.getCurrentHeatTier()
+                    var heatTier = furnace.getCurrentHeatTier();
+                    if (heatTier
                             == MoltenRotorBlockEntity
                             .RotorHeatLevel.NONE) {
                         continue;
@@ -874,7 +942,7 @@ public final class CombustionBeltHeatResolver {
                     SourceCandidate candidate =
                             new SourceCandidate(
                                     sourcePosition.immutable(),
-                                    furnace.getCurrentHeatTier(),
+                                    heatTier,
                                     false,
                                     1L
                             );
@@ -897,9 +965,9 @@ public final class CombustionBeltHeatResolver {
                 }
 
                 ThermochemicalHeatResolver.Result thermalResult =
-                        ThermochemicalHeatResolver.resolveNetworkOnly(
-                                level,
-                                sourcePosition
+                        thermalSources.computeIfAbsent(
+                                sourcePosition.immutable(),
+                                position -> ThermochemicalHeatResolver.resolveNetworkOnly(level, position)
                         );
 
                 if (thermalResult.heatTier()
@@ -1168,6 +1236,18 @@ public final class CombustionBeltHeatResolver {
                 new LinkedHashMap<>();
         private long allocationTick = Long.MIN_VALUE;
         private Map<BlockPos, SourceCandidate> assignments = Map.of();
+        private long componentTick = Long.MIN_VALUE;
+        private Component component;
+        private Map<BlockPos, BeltBlockEntity> componentControllers = Map.of();
+        private Map<BlockPos, Boolean> componentValidity = Map.of();
+
+        private void invalidateComponent() {
+            componentTick = Long.MIN_VALUE;
+            component = null;
+            componentControllers = Map.of();
+            componentValidity = Map.of();
+        }
+
     }
 
     private record RegisteredController(

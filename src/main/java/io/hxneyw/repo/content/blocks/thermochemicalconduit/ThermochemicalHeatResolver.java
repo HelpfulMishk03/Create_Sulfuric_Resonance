@@ -1,3 +1,5 @@
+
+
 package io.hxneyw.repo.content.blocks.thermochemicalconduit;
 
 import com.simibubi.create.content.kinetics.RotationPropagator;
@@ -16,10 +18,11 @@ import io.hxneyw.repo.content.blocks.thermochemicalcogwheel.ThermochemicalCogwhe
 import io.hxneyw.repo.content.blocks.thermochemicallinkdrive.ThermochemicalLinkDriveBlock;
 import io.hxneyw.repo.content.registry.AllModBlocks;
 import io.hxneyw.repo.compat.create.ThermochemicalBoilerInterfaceCompat;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Queue;
 import java.util.Set;
@@ -126,13 +129,13 @@ public final class ThermochemicalHeatResolver {
         }
 
         List<BlockPos> targetToSource = new ArrayList<>();
-        Set<BlockPos> visited = new HashSet<>();
+        LongSet visited = new LongOpenHashSet();
         BlockPos currentPosition = startPosition.immutable();
         int totalDistance = 0;
 
         for (int step = 0; step < MAX_INHERITED_STEPS; step++) {
             if (!level.isLoaded(currentPosition)
-                    || !visited.add(currentPosition)) {
+                    || !visited.add(currentPosition.asLong())) {
                 return Result.NONE;
             }
 
@@ -342,7 +345,7 @@ public final class ThermochemicalHeatResolver {
         }
 
         Queue<BatterySearchStep> pending = new ArrayDeque<>();
-        Set<BlockPos> visited = new HashSet<>();
+        LongSet visited = new LongOpenHashSet();
         pending.add(new BatterySearchStep(
                 startPosition.immutable(),
                 List.of(startPosition.immutable()),
@@ -354,7 +357,7 @@ public final class ThermochemicalHeatResolver {
              steps++) {
             BatterySearchStep step = pending.remove();
             BlockPos position = step.position();
-            if (!level.isLoaded(position) || !visited.add(position)) {
+            if (!level.isLoaded(position) || !visited.add(position.asLong())) {
                 continue;
             }
 
@@ -384,7 +387,7 @@ public final class ThermochemicalHeatResolver {
                     level,
                     position
             )) {
-                if (visited.contains(neighbour) || !level.isLoaded(neighbour)) {
+                if (visited.contains(neighbour.asLong()) || !level.isLoaded(neighbour)) {
                     continue;
                 }
 
@@ -546,13 +549,13 @@ public final class ThermochemicalHeatResolver {
         }
 
         List<BlockPos> targetToSource = new ArrayList<>();
-        Set<BlockPos> visited = new HashSet<>();
+        LongSet visited = new LongOpenHashSet();
         BlockPos currentPosition = startPosition.immutable();
         int totalDistance = 0;
 
         for (int step = 0; step < MAX_INHERITED_STEPS; step++) {
             if (!level.isLoaded(currentPosition)
-                    || !visited.add(currentPosition)) {
+                    || !visited.add(currentPosition.asLong())) {
                 return Result.NONE;
             }
 
@@ -643,7 +646,7 @@ public final class ThermochemicalHeatResolver {
         }
 
         Queue<BatterySearchStep> pending = new ArrayDeque<>();
-        Set<BlockPos> visited = new HashSet<>();
+        LongSet visited = new LongOpenHashSet();
         pending.add(new BatterySearchStep(
                 startPosition.immutable(),
                 List.of(startPosition.immutable()),
@@ -655,7 +658,7 @@ public final class ThermochemicalHeatResolver {
              steps++) {
             BatterySearchStep step = pending.remove();
             BlockPos position = step.position();
-            if (!level.isLoaded(position) || !visited.add(position)) {
+            if (!level.isLoaded(position) || !visited.add(position.asLong())) {
                 continue;
             }
 
@@ -668,7 +671,7 @@ public final class ThermochemicalHeatResolver {
                     level,
                     position
             )) {
-                if (visited.contains(neighbour) || !level.isLoaded(neighbour)) {
+                if (visited.contains(neighbour.asLong()) || !level.isLoaded(neighbour)) {
                     continue;
                 }
 
@@ -730,25 +733,28 @@ public final class ThermochemicalHeatResolver {
             return List.of();
         }
 
-        Set<BlockPos> potential = new LinkedHashSet<>();
+        List<BlockPos> potential = new ArrayList<>(10);
         for (Direction direction : Direction.values()) {
             BlockPos neighbour = position.relative(direction);
             if (level.isLoaded(neighbour)) {
-                potential.add(neighbour.immutable());
+                addUniquePosition(potential, neighbour.immutable());
             }
         }
 
-        potential.addAll(kinetic.addPropagationLocations(
+        List<BlockPos> propagationLocations = kinetic.addPropagationLocations(
                 rotate,
                 state,
                 new ArrayList<>(potential)
-        ));
+        );
+        for (BlockPos propagationLocation : propagationLocations) {
+            addUniquePosition(potential, propagationLocation);
+        }
 
         List<BlockPos> connected = new ArrayList<>();
         for (BlockPos neighbour : potential) {
             if (!neighbour.equals(position)
                     && level.isLoaded(neighbour)
-                    && hasPhysicalConnection(level, position, neighbour)) {
+                    && hasPhysicalConnection(level, position, neighbour, kinetic, state)) {
                 connected.add(neighbour.immutable());
             }
         }
@@ -862,7 +868,7 @@ public final class ThermochemicalHeatResolver {
             return null;
         }
 
-        Set<BlockPos> visited = new HashSet<>();
+        LongSet visited = new LongOpenHashSet();
         BlockPos currentPosition =
                 startPosition.immutable();
         int distance = 0;
@@ -871,7 +877,7 @@ public final class ThermochemicalHeatResolver {
              step < MAX_INHERITED_STEPS;
              step++) {
             if (!level.isLoaded(currentPosition)
-                    || !visited.add(currentPosition)) {
+                    || !visited.add(currentPosition.asLong())) {
                 return null;
             }
 
@@ -961,13 +967,13 @@ public final class ThermochemicalHeatResolver {
             Level level,
             BlockPos controllerPosition,
             List<BlockPos> targetToController,
-            Set<BlockPos> alreadyVisited,
+            LongSet alreadyVisited,
             int baseDistance
     ) {
         Queue<PhysicalStep> pending = new ArrayDeque<>();
-        Set<BlockPos> visited = new HashSet<>(alreadyVisited);
+        LongSet visited = new LongOpenHashSet(alreadyVisited);
 
-        visited.remove(controllerPosition);
+        visited.remove(controllerPosition.asLong());
 
         pending.add(new PhysicalStep(
                 controllerPosition.immutable(),
@@ -983,7 +989,7 @@ public final class ThermochemicalHeatResolver {
             BlockPos position = step.position();
 
             if (!level.isLoaded(position)
-                    || !visited.add(position)) {
+                    || !visited.add(position.asLong())) {
                 continue;
             }
 
@@ -1035,7 +1041,7 @@ public final class ThermochemicalHeatResolver {
                             level,
                             position
                     )) {
-                if (visited.contains(neighbour)) {
+                if (visited.contains(neighbour.asLong())) {
                     continue;
                 }
 
@@ -1121,23 +1127,24 @@ public final class ThermochemicalHeatResolver {
             return List.of();
         }
 
-        Set<BlockPos> potentialPositions =
-                new LinkedHashSet<>();
+        List<BlockPos> potentialPositions = new ArrayList<>(10);
 
         for (Direction direction : Direction.values()) {
             BlockPos neighbour = position.relative(direction);
             if (level.isLoaded(neighbour)) {
-                potentialPositions.add(neighbour.immutable());
+                addUniquePosition(potentialPositions, neighbour.immutable());
             }
         }
 
-        potentialPositions.addAll(
+        List<BlockPos> propagationLocations =
                 kinetic.addPropagationLocations(
                         rotate,
                         state,
                         new ArrayList<>(potentialPositions)
-                )
-        );
+                );
+        for (BlockPos propagationLocation : propagationLocations) {
+            addUniquePosition(potentialPositions, propagationLocation);
+        }
 
         List<BlockPos> neighbours = new ArrayList<>();
 
@@ -1164,6 +1171,15 @@ public final class ThermochemicalHeatResolver {
         }
 
         return neighbours;
+    }
+
+    private static void addUniquePosition(
+            List<BlockPos> positions,
+            BlockPos position
+    ) {
+        if (!positions.contains(position)) {
+            positions.add(position);
+        }
     }
 
     private static Result buildResult(
@@ -1297,9 +1313,19 @@ public final class ThermochemicalHeatResolver {
             BlockPos secondPosition
     ) {
         BlockEntity firstEntity = level.getBlockEntity(firstPosition);
+        return firstEntity instanceof KineticBlockEntity firstKinetic
+                && hasPhysicalConnection(level, firstPosition, secondPosition, firstKinetic, null);
+    }
+
+    private static boolean hasPhysicalConnection(
+            Level level,
+            BlockPos firstPosition,
+            BlockPos secondPosition,
+            KineticBlockEntity firstKinetic,
+            @Nullable BlockState knownFirstState
+    ) {
         BlockEntity secondEntity = level.getBlockEntity(secondPosition);
-        if (!(firstEntity instanceof KineticBlockEntity firstKinetic)
-                || !(secondEntity instanceof KineticBlockEntity secondKinetic)) {
+        if (!(secondEntity instanceof KineticBlockEntity secondKinetic)) {
             return false;
         }
 
@@ -1311,7 +1337,7 @@ public final class ThermochemicalHeatResolver {
             return false;
         }
 
-        BlockState firstState = level.getBlockState(firstPosition);
+        BlockState firstState = knownFirstState != null ? knownFirstState : level.getBlockState(firstPosition);
         BlockState secondState = level.getBlockState(secondPosition);
 
         if (firstState.getBlock() instanceof ThermochemicalCogwheelBlock
