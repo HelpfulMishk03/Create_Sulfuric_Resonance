@@ -19,7 +19,7 @@ Version 0.7.1 is a focused maintenance release following **Moving With Purpose**
 - Updated Netty, Guava, and failureaccess dependency resolution in the build and development environment.
 - Expanded dependency security verification.
 
-[View all releases](https://github.com/HelpfulMishk03/Create_Sulfuric_Resonance/releases) · [Full changelog](src/CHANGELOG.md)
+[View all tags](https://github.com/HelpfulMishk03/Create_Sulfuric_Resonance/tags) · [Full changelog](src/CHANGELOG.md)
 
 ## Core Features
 
