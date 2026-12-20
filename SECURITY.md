@@ -6,7 +6,8 @@ Create: Sulfuric Resonance is currently in development.
 
 | Version | Supported |
 | --- | --- |
-| 0.7.0 | ✅ |
+| 0.7.1 | ✅ |
+| 0.7.0 | ❌ |
 | 0.6.1 | ❌ |
 | 0.6.0 | ❌ |
 | 0.5.1 | ❌ |
