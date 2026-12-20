@@ -6,6 +6,33 @@ All notable changes to **Create: Sulfuric Resonance** are documented here.
 
 Older entries are reconstructed from surviving builds, development notes, testing records, and restored source history. They describe the major development progression rather than claiming a perfectly complete commit-by-commit record.
 
+## 0.7.1 — Optimization & Stability
+
+*Thermochemical Performance & Dependency Maintenance*
+
+A focused maintenance release following 0.7.0, improving the efficiency of existing thermochemical infrastructure without introducing new machines or progression requirements.
+
+### Performance
+
+- Optimized shared combustion belt heat-interface searches, eliminating redundant network traversal within each source allocation pass, including unsuccessful heat searches.
+- Reduced temporary memory allocation during thermochemical network traversal through packed-position visited tracking and ordered neighbor lists.
+- Introduced per-tick combustion belt component discovery caching, scoped to the level and controller registry.
+- Reused inherited combustion belt source lookups during component discovery to reduce repeated computation across connected networks.
+
+### Maintenance & Security
+
+- Updated development and build dependency resolution to Netty 4.1.138.Final.
+- Updated Guava to 33.7.2-jre and failureaccess to 1.0.3.
+- Expanded security dependency verification to enforce patched dependency versions and consistent Netty module alignment.
+
+### Compatibility
+
+- Minecraft 1.21.1
+- NeoForge 21.1.259 (build target)
+- Create 6.0.10-281 (build target)
+
+---------------
+
 ## 0.7.0 — Moving With Purpose
 
 *Block Logistics, Create Contraptions & SABLE Compatibility*
