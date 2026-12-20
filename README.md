@@ -1,79 +1,204 @@
-# Create: Sulfuric Resonance 0.7.0
+# Create: Sulfuric Resonance
 
-**Moving With Purpose** brings reusable block transport, processing on Create belts, expanded thermal machinery, and mobile-world support to Create: Sulfuric Resonance.
+**Sulfur chemistry. Thermochemical power. Industrial automation.**
 
-Build a sulfur-powered factory, move its machines aboard trains or SABLE airships, and use block cargo to connect processing steps into a continuous production line.
+Create: Sulfuric Resonance is an industrial addon for Create that expands factory automation through sulfur processing, chemical refinement, heat-driven machinery, thermochemical networks, and reusable block logistics.
 
-## What is new in 0.7.0
+Build interconnected production lines, distribute heat and rotational power, process block cargo on moving belts, and take your industrial machinery aboard Create trains and SABLE airships.
 
-### Move blocks through your factory
+## Latest Release — 0.7.1
 
-**Block Caddies** carry blocks along Create belts. Load one by hand or with a Use-mode Deployer, then unload or process its block cargo farther down the line. Empty Caddies can be parked on Depots. Placed Caddies can also be used decoratively to display blocks or ordinary items.
+### Optimization & Stability
 
-Caddies preserve the cargo's placed block state when available, including orientation and multipart shapes. Their cargo is visible in inventories and on belts, and supported block cargo keeps its shape-based selection and collision. Sneak-right-click supported chest and shulker cargo to open its stored inventory.
+Version 0.7.1 is a focused maintenance release following **Moving With Purpose**, improving the computational efficiency of existing thermochemical infrastructure without introducing new machines or progression requirements.
 
-### Process cargo while it travels
+- Reduced redundant combustion belt heat-interface searches.
+- Reduced temporary memory allocation during thermochemical network traversal.
+- Introduced per-tick combustion belt component discovery caching.
+- Optimized inherited combustion belt heat-source lookups.
+- Updated Netty, Guava, and failureaccess dependency resolution in the build and development environment.
+- Expanded dependency security verification.
 
-Caddy cargo can use supported Create and CSR belt processes, including:
+[View all releases](https://github.com/HelpfulMishk03/Create_Sulfuric_Resonance/releases) · [Full changelog](src/CHANGELOG.md)
 
-- Mechanical Presses and Saws
+## Core Features
+
+### Thermochemical Power
+
+Build heat-driven industrial infrastructure around the **Molten Rotor Furnace**, distributing thermal energy and rotational power throughout your factory.
+
+- Molten Rotor Furnace
+- Thermal Battery
+- Thermal Link Drive
+- Thermal Relay Switch
+- Thermochemical conduits and network infrastructure
+- Thermal gauges and process monitoring
+- Rotor Weather Shrouding
+
+Thermal Batteries can provide rotation to ordinary Create shafts or operate independently as heat storage.
+
+### Sulfur Chemistry & Industrial Processing
+
+Develop interconnected chemical production lines using specialized machinery for burning, refining, chemical reactions, and material processing.
+
+- Sulfur Burner
+- Catalyst Bed
+- Sulfuric Resonance Chamber
+- Rotary Leacher
+- Ash Ceramic Crucible
+- Precision Spritzer
+- Combustion Belt
+
+Produce and consume Sulfuric Acid, manage thermal requirements, and integrate chemical processing into existing Create factories.
+
+### Reusable Block Logistics
+
+**Block Caddies**, introduced in 0.7.0, allow blocks to travel through Create factories as reusable cargo.
+
+Load Caddies by hand or with Use-mode Deployers, transport them along belts, park empty Caddies on Depots, and process their cargo using supported machinery.
+
+- Preserved block states and orientation where available.
+- Support for multipart block shapes.
+- Visible cargo in inventories and on belts.
+- Shape-based selection and collision for supported cargo.
+- Decorative displays for blocks and ordinary items.
+- Accessible inventories for supported chest and shulker cargo.
+
+Sneak-right-click supported storage cargo to access its inventory without unloading the block.
+
+### Continuous Block Processing
+
+Process Caddy cargo using supported Create and CSR machinery:
+
+- Mechanical Presses
+- Mechanical Saws
 - Spouts
-- Encased Fans for washing, smoking, blasting, splashing, and cooling
+- Encased Fans
 - Deployers
-- CSR Combustion Belts
+- Combustion Belts
 - Precision Spritzers
 
-Caddies travel with the belt to each machine. They wait at a valid processing point, remain there through the machine's operation, and continue once processing finishes. Precision Spritzer recipes wait for their required spray contacts. Combustion Belt recipes transform the cargo while the Caddy continues moving.
+Caddies travel naturally with the belt, wait at valid processing points, and continue after processing completes.
 
-### Separate cargo with the Scraper
+Precision Spritzers respect the required number of spray contacts, while Combustion Belts transform cargo as it continues moving through the heated processing line.
 
-The **Scraper** separates Caddies from belt contents: it extracts ordinary block cargo from loaded Caddies and routes it to connected storage, while empty Caddies are collected. Loaded storage cargo is preserved. Ordinary items traveling on the belt outside a Caddy pass through by design.
+### Automated Cargo Separation
 
-### Expand heat and power systems
+The **Scraper** separates ordinary block cargo from reusable Caddies and routes extracted cargo into connected storage.
 
-- **Combustion Belt Goggles** show whether a belt is Unheated, Heated, Superheated, or at Combustion heat.
-- **Thermal Batteries** can provide rotation to ordinary Create shafts, or run without a shaft when you want to use their heat storage on its own.
-- **Rotor Weather Shrouding** protects the Molten Rotor Furnace from rain and shows runoff during storms.
-- SABLE support covers thermochemical machinery, processing, controls, monitoring, cargo collision, and mobile Ember Lamp lighting. Ember Lamp brightness follows the linked Rotor Furnace heat tier.
+- Collects empty Caddies.
+- Extracts supported ordinary block cargo.
+- Preserves loaded storage cargo.
+- Allows ordinary belt items to pass through.
+- Waits when connected storage cannot accept the complete output.
 
-### Build a thermochemical factory
+Use Scrapers to construct continuous production lines and reusable Caddy circulation systems.
 
-Sulfuric Resonance adds a heat-driven production chain around the **Molten Rotor Furnace**, with machines and network blocks for burning and refining materials, producing and using Sulfuric Acid, and transmitting heat and rotation. Build with the Sulfur Burner, Catalyst Bed, Sulfuric Resonance Chamber, Rotary Leacher, Ash Ceramic Crucible, Thermal Battery, Thermal Link Drive, Thermal Relay Switch, and related gauges and monitors. JEI and EMI provide recipe lookup for supported viewers.
+### Mobile Industrial Infrastructure
 
-### Learn in game
+Expanded compatibility with Create contraptions and SABLE allows supported industrial machinery to operate beyond stationary factories.
 
-Ponder tutorials explain Caddy loading, processing, storage, Precision Spritzer recipes, Saw and Spout use, and Scraper behavior. Additional Ponder guidance covers CSR machinery and thermal systems.
+Mobile-world support includes:
 
-## Getting started
+- Thermochemical machinery and networks.
+- Thermal energy and rotational power.
+- Processing machinery.
+- Controls and monitoring.
+- Block cargo collision.
+- Mobile Ember Lamp illumination.
 
-1. Build your sulfur processing and heat network using the Molten Rotor Furnace and related thermochemical machines.
-2. Place a Block Caddy on a Create belt and load it by hand or with a Use-mode Deployer.
-3. Add supported processing machines above the belt to transform the cargo as it passes.
-4. Use a Scraper to separate empty Caddies from regular items at the end of a line.
-5. Check the in-game Ponder entries for demonstrations and machine-specific details.
+Ember Lamp brightness follows the linked Molten Rotor Furnace's heat tier, including supported mobile environments.
+
+### Construction & Decoration
+
+Expand your industrial builds with specialized construction materials and decorative blocks, including:
+
+- Resonant Iron, Copper, and Gold Bars.
+- Framed Ashesil and Tempered Ashesil.
+- Connected industrial glass and panes.
+- Industrial lighting.
+- Decorative Block Caddy displays.
+
+### In-Game Documentation
+
+Integrated **Ponder tutorials** explain machinery, thermal infrastructure, and factory processes directly in-game.
+
+Learn how to load and process Block Caddies, operate Scrapers, use Precision Spritzers, and construct thermochemical production systems.
+
+**JEI and EMI** provide recipe lookup for supported processing machinery.
+
+## Getting Started
+
+1. Establish your sulfur processing infrastructure.
+2. Build a Molten Rotor Furnace and connect your thermochemical machinery.
+3. Develop production lines for chemical refinement and Sulfuric Acid processing.
+4. Introduce Thermal Batteries, Link Drives, and Relay Switches to distribute heat and power.
+5. Use Block Caddies and supported processing machines to automate block logistics.
+6. Consult the in-game Ponder tutorials and recipe viewer for machine-specific requirements.
 
 ## Compatibility
 
-- **Minecraft:** 1.21.1
-- **Mod loader:** NeoForge 21.1.238 or later
-- **Create:** 6.0.7 or later
-- **Java:** 21
-- JEI and EMI recipe displays are supported. Use either recipe viewer with your modpack.
-- SABLE airship and sublevel compatibility is included; availability of SABLE depends on your installation.
+| Component | Requirement |
+|---|---|
+| Minecraft | 1.21.1 |
+| Mod loader | NeoForge 21.1.238 or later |
+| Create | 6.0.7 or later |
+| Java | 21 |
+| JEI | Optional |
+| EMI | Optional |
+| SABLE | Supported integration |
 
-Install the matching NeoForge and Create versions first, then add Sulfuric Resonance to your `mods` folder. Do not combine multiple incompatible versions of Create or the mod.
+### Current Development Targets
+
+| Component | Version |
+|---|---|
+| NeoForge | 21.1.259 |
+| Create | 6.0.10-281 |
+
+Install compatible versions of NeoForge and Create before placing Sulfuric Resonance in your `mods` directory.
+
+SABLE functionality depends on the installed supporting mods. Avoid combining incompatible versions of Create, NeoForge, or Sulfuric Resonance.
 
 ## Languages
 
-English (US and UK), German, Spanish, French, Brazilian Portuguese, Italian, Russian, Simplified Chinese, and Polish.
+Sulfuric Resonance supports ten localizations:
 
-## Downloads and support
+- English (US)
+- English (UK)
+- German
+- Spanish
+- French
+- Brazilian Portuguese
+- Italian
+- Russian
+- Simplified Chinese
+- Polish
+
+## Downloads
+
+Download official releases from:
 
 - [Modrinth](https://modrinth.com/mod/create-sulfuric-resonance)
 - [CurseForge](https://www.curseforge.com/minecraft/mc-mods/create-sulfuric-resonance)
-- [Report a bug or request support](https://github.com/HelpfulMishk03/Create_Sulfuric_Resonance/issues)
-- [Support the developer on Ko-fi](https://ko-fi.com/hxneyl)
+- [GitHub Releases](https://github.com/HelpfulMishk03/Create_Sulfuric_Resonance/releases)
+
+## Development & Support
+
+Sulfuric Resonance is actively developed, with continued attention to industrial functionality, performance, compatibility, stability, and maintainability.
+
+- [Changelog](src/CHANGELOG.md)
+- [Report a bug or request a feature](https://github.com/HelpfulMishk03/Create_Sulfuric_Resonance/issues)
+- [Security policy](SECURITY.md)
+- [Support development on Ko-fi](https://ko-fi.com/hxneyl)
+
+When reporting an issue, include your Minecraft, NeoForge, Create, and Sulfuric Resonance versions, alongside relevant logs and reproduction steps.
 
 ## About
 
-Create: Sulfuric Resonance is a Create addon focused on sulfur chemistry, thermochemical power, and factory processes. Version 0.7.0 adds block logistics and mobile factory support so production can move with your builds.
+Create: Sulfuric Resonance extends the industrial possibilities of Create through sulfur chemistry, thermal engineering, chemical refinement, and interconnected factory automation.
+
+Developed by Hxney (Ł).
+
+---
+
+**Create: Sulfuric Resonance — All Rights Reserved.**
